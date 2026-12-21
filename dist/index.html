@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EvaProject · Вход</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="guide.css">
+<meta name="robots" content="noindex,nofollow">
+<body class="locked">
+<header><strong><i></i>EvaProject</strong><nav></nav>
+  <div class="finder">
+    <input id="lookup" type="search" autocomplete="off" placeholder="Кандидаты и вакансии" aria-label="Поиск по выбранной базе" aria-controls="hits" aria-expanded="false" role="combobox">
+    <div id="hits" role="listbox" hidden></div>
+  </div>
+  <label class="scope">База<select id="scope" onchange="switchScope(Number(this.value))"></select></label>
+  <button class="themeSwitch" onclick="toggleTheme()"></button>
+  <button id="simulate" onclick="advanceDay()">Демо +1 день</button><button onclick="logout()">Выйти</button>
+</header>
+<main><section></section><div id="content"></div></main>
+<dialog><form></form></dialog>
+<div id="login">
+  <div class="art"><strong><i></i>EvaProject</strong><div class="emblem"><span></span><span></span><span></span></div><span>Подбор персонала</span></div>
+  <form id="signin" autocomplete="off">
+    <button type="button" class="themeSwitch" onclick="toggleTheme()"></button>
+    <strong><i></i>EvaProject</strong>
+    <h1>Вход в систему</h1>
+    <label>Логин<input name="username" required value="demo" autocomplete="off"></label>
+    <label>Пароль<input name="pass" required type="password" value="demo" autocomplete="off"></label>
+    <button class="primary">Войти</button>
+    <small id="hint" role="status">Демо-доступ · demo / demo</small>
+    <small>Только для вымышленных данных. Обновление страницы сбрасывает изменения.</small>
+  </form>
+</div>
+<div id="menu" hidden></div><div id="toast" role="status"></div>
+<script src="app.js"></script>
+<script src="day.js"></script><script src="eva.js"></script><script src="pipeline.js"></script>
+<script src="guide.js"></script><script src="search.js"></script></body></html>
