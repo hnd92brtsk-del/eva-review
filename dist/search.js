@@ -42,7 +42,7 @@ function findRecords(){
     if(matches(item.name))results.push({label:item.name,caption:'Вакансия · от '+item.min+' г.',open:()=>switchScope(firm,0,jobs.indexOf(item))})
   }
   people.forEach((person,id)=>{
-    if(person?.scope!==firm)return
+    if(person?.scope!==firm||person.archive)return
     const byPhone=digits&&/^[+\d\s()\-]+$/.test(text)&&person.phone?.replace(/\D/g,'').includes(digits)
     if(!byPhone&&!matches([person.name,person.city,person.role].join(' ')))return
     const caption=['Кандидат',person.role,person.city].filter(Boolean).join(' · ')

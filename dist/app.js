@@ -14,7 +14,8 @@ const paths = {
 }
 const icon = key => key ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>` : ''
 const btn = (label,action,key='',cls='') => `<button type="button" class="${cls}" onclick="${action}">${icon(key)}${label}</button>`
-const pages = ['Подбор','Кандидаты','Вакансии','Заказчики','Автоматизация','Мой день','Помощь']
+const pages = ['Подбор','Кандидаты','Вакансии','Заказчики','Автоматизация','Мой день','Помощь','Дашборды']
+const metricsPage=pages.indexOf('Дашборды')
 const helpPage=pages.indexOf('Помощь')
 const dayPage = pages.indexOf('Мой день')
 const pageIcons = ['board','people','job','firm','spark','calendar']
@@ -68,6 +69,9 @@ function stageOptions(selected,excluded=[]){
 function switchScope(index,next=page,selectedJob=''){
   if(index!==reserve&&!firms[index])return
   firm=index
+  candidateMode='active'
+  candidateOffset=0
+  candidateCity=candidateRole=''
   dragId=null
   query=job=''
   dayFilter='plan'
@@ -90,7 +94,8 @@ function render(next=page){
   page=next
   document.title='EvaProject · '+pages[page]
   $('#scope').innerHTML=options(firms.map(f=>f.name),firm)+`<option value="-1" ${firm===reserve?'selected':''}>Кадровый резерв</option>`
-  $('nav').innerHTML=[dayPage,0,1,2,3,4,helpPage].map(i=>btn(pages[i],`render(${i})`,pageIcons[i],i===page?'active':'')).join('')
+  $('nav').innerHTML=[dayPage,0,1,2,3,4,metricsPage,helpPage].map(i=>btn(pages[i],`render(${i})`,pageIcons[i],i===page?'active':'')).join('')
+  if(page===metricsPage)return showMetrics()
   if(page===helpPage)return showGuide()
   if(page===dayPage)return showDay()
   const restricted=firm===reserve&&(page===0||page===2)
@@ -105,12 +110,14 @@ function render(next=page){
   if(restricted){
     $('#content').innerHTML='<div class="panel"><p>Для работы с вакансиями и воронкой выберите базу заказчика.</p>'+btn('К списку заказчиков','render(3)')+'</div>'
   }else if(page<2){
-    $('#content').innerHTML=`<div class="row toolbar"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="Поиск кандидатов…" value="${escapeHTML(query)}" oninput="query=this.value;results()"></div>
-    ${firm===reserve?'':`<select aria-label="Вакансия" onchange="job=this.value;results()"><option value="">Все вакансии</option>${jobOptions(job)}</select>`}
+    $('#content').innerHTML=`<div class="row toolbar"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="Поиск кандидатов…" value="${escapeHTML(query)}" oninput="query=this.value;candidateOffset=0;results()"></div>
+    ${firm===reserve?'':`<select aria-label="Вакансия" onchange="job=this.value;candidateOffset=0;results()"><option value="">Все вакансии</option>${jobOptions(job)}</select>`}
     ${page?'':`<div class="tabs">${btn('Доска','list=false;render()','board',list?'':'active')}${btn('Список','list=true;render()','list',list?'active':'')}</div>`}</div><div id="results"></div>`
+    if(page===1)$('#content .toolbar').insertAdjacentHTML('beforeend',candidateFilters())
     results()
   }else if(page===4){
     $('#content').innerHTML=`<div class="grid"><div class="panel"><h2>Импорт резюме</h2><p>Демо · hh.ru, Авито, SuperJob</p>${btn('Вставить ссылку','demo(false)','job')}</div><div class="panel"><h2>Чат-бот</h2><p>Демо · фото или PDF резюме</p>${btn('Открыть чат','demo(true)','spark')}</div></div>`
+    $('#content .grid').insertAdjacentHTML('beforeend',`<div class="panel"><h2>Разбор документов</h2><p>Пакетная загрузка, проверка и привязка к отклику</p>${btn('Открыть разбор','documentInbox()','paper')}</div>`)
   }else{
     $('#content').innerHTML='<div class="grid">'+(page===2?jobs:firms).map((item,i)=>{
       if(page===2&&item.firm!==firm)return ''
@@ -139,6 +146,7 @@ function matchesQuery(p,role=''){
   return [p.name,p.role,p.age,p.phone,p.city,role].join(' ').toLowerCase().includes(query.trim().toLowerCase())
 }
 function results(){
+  if(page===1)return candidateResults()
   if(firm===reserve){
     const cards=people.filter(p=>p?.scope===reserve&&matchesQuery(p)).map(p=>{
       const id=people.indexOf(p)
@@ -155,7 +163,7 @@ function results(){
   const seen=new Set()
   const filtered=entries.filter(e=>{
     const p=people[e.person],j=jobs[e.job]
-    if(!inScope(e)||(job!==''&&job!=e.job)||!matchesQuery(p,j.name))return false
+    if(!inScope(e)||p.archive||(job!==''&&job!=e.job)||!matchesQuery(p,j.name))return false
     if(page&&seen.has(e.person))return false
     seen.add(e.person)
     return true
@@ -168,7 +176,7 @@ function results(){
 }
 function move(id,stage){
   const e=entries[id]
-  if(!inScope(e)||stage===e.stage)return
+  if(!inScope(e)||people[e.person].archive||stage===e.stage)return
   const target=firms[firm].pipeline.find(s=>s.id===stage)
   if(!target)return
   if(e.skip.includes(stage))return alert('Этап исключён. Верните его в карточке.')
@@ -205,11 +213,14 @@ function done(){
 function editBase(i=-1){
   const vacancy=page===2,table=vacancy?jobs:firms,item=table[i]||{}
   modal(vacancy?'Вакансия':'Заказчик','<div class="fields">'+field('name','Название',item.name,'text','required pattern=".*\\S.*"')+
-    (vacancy?field('owner','Заказчик',scopeName(),'text','disabled')+field('min','Минимальный опыт, лет',item.min??0,'number','required min="0"'):
+    (vacancy?field('owner','Заказчик',scopeName(),'text','disabled')+field('min','Минимальный опыт, лет',item.min??0,'number','required min="0"')+vacancyPricing(item):
     field('date','Дата договора',item.date,'date')+field('note','Заметки',item.note))+'</div>',data=>{
       if(vacancy){
         data.firm=firm
         data.min=Number(data.min)
+        data.slots=Number(data.slots)
+        data.fee=Number(data.fee)
+        data.contractor=data.contractor.trim()
       }
       if(!vacancy){
         data.pipeline=item.pipeline||defaultPipeline()
@@ -265,11 +276,14 @@ function detail(id){
   let openPath=false
   const available=scopeJobs().filter(j=>!linked.some(a=>jobs[a.job]===j))
   modal(p.name,`<p>${escapeHTML([p.role,p.city,p.phone,p.age&&p.age+' г.',p.note,p.url].filter(Boolean).join(' · '))}</p>
-  <div class="row actions">${btn('Путь кандидата','','','openPath')}${btn('Изменить','editPerson('+e.person+')')}${btn('Создать копию','editPerson(-1,undefined,people['+e.person+'])')}${btn('Удалить','removePerson('+e.person+')','','danger')}</div>
+  <div class="row actions">${btn('Путь кандидата','','','openPath')}${btn('Изменить','editPerson('+e.person+')')}${btn('Создать копию','editPerson(-1,undefined,people['+e.person+'])')}${archiveAction(e.person)}${btn('Удалить','removePerson('+e.person+')','','danger')}</div>
+  ${p.archive?`<p>В архиве · ${escapeHTML(p.archive.reason)} · ${p.archive.date}</p>`:''}
+  ${paymentInfo(e,id)}
   <div class="fields"><label>Отклик<select onchange="detail(Number(this.value))">${linked.map(a=>`<option value="${entries.indexOf(a)}" ${e===a?'selected':''}>${escapeHTML(jobLabel(jobs[a.job]))}</option>`).join('')}</select></label>
   <label>Текущий этап<select name="current">${stageOptions(e.stage)}</select></label>
   ${field('start','Трудоустройство',e.start,'date')}${field('end','Увольнение',e.end,'date')}</div>
   ${entryTasks(e)}
+  ${documentSummary(e,id)}
   <p>История · ${escapeHTML(e.history.join(' → '))}</p>
   <h3>Этапы и документы</h3><p>Снимите отметку, чтобы пропустить этап. В демо сохраняется только имя файла.</p>
   ${pipeline.map(({id:i,name})=>`<div class="between step"><label><input name="step${i}" type="checkbox" ${e.skip.includes(i)?'':'checked'}>${escapeHTML(name)}</label><input type="file" name="file${i}"><small>${escapeHTML(e.files[i])}</small></div>`).join('')}
@@ -278,7 +292,7 @@ function detail(id){
     const current=Number(data.current)
     if(!data['step'+current])return alert('Выберите активный этап')
     if(data.end&&(!data.start||data.end<data.start))return alert('Проверьте даты трудоустройства и увольнения')
-    e.start=data.start
+    if(p.archive||!saveHireDate(e,data.start,Number(data.current),data.end))return
     e.end=data.end
     e.skip=pipeline.map(s=>s.id).filter(i=>!data['step'+i])
     pipeline.forEach(({id:i})=>{if(data['file'+i].name)e.files[i]=data['file'+i].name})
@@ -295,6 +309,7 @@ function detail(id){
 }
 function removePerson(id){
   if(people[id]?.scope!==firm)return
+  if(entries.some(entry=>entry.person===id&&entry.billing))return alert('У кандидата есть подтверждённый выход. Перенесите карточку в архив, чтобы сохранить учёт.')
   if(!confirm('Удалить кандидата, его отклики и связанные задачи?'))return
   tasks=tasks.filter(task=>task.entry?.person!==id)
   pending=pending.filter(task=>task.entry.person!==id)
@@ -307,7 +322,7 @@ function match(index=job===''?jobs.findIndex(j=>j.firm===firm):Number(job)){
   const j=jobs[index]
   const rows=[]
   people.forEach((p,i)=>{
-    if(p?.scope!==firm)return
+    if(p?.scope!==firm||p.archive)return
     const reasons=[]
     if(p.role.trim().toLowerCase()!==j.name.trim().toLowerCase())reasons.push('Другая должность')
     if(p.years<j.min)reasons.push('Опыт '+p.years+' г. из '+j.min)

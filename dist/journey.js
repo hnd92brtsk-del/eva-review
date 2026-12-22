@@ -2,6 +2,7 @@ function journey(id,selectedId){
   const entry=entries[id]
   if(!inScope(entry))return
   const person=people[entry.person]
+  if(person.archive){detail(id);return}
   const stages=firms[firm].pipeline
   const current=stages.find(stage=>stage.id===entry.stage)
   const selected=stages.find(stage=>stage.id===selectedId)||current
@@ -82,7 +83,7 @@ function journey(id,selectedId){
     const start=form.elements.hired
     if(!start.reportValidity())return
     if(entry.end&&start.value>entry.end)return alert('Выход должен быть не позднее увольнения.')
-    entry.start=start.value
+    if(!saveHireDate(entry,start.value,entry.stage,entry.end))return
     journey(id)
   }
 }

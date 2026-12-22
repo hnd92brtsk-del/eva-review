@@ -1,0 +1,22 @@
+.dictation{display:block;position:relative;min-width:0;width:100%}
+.dictation>input,.dictation>textarea{width:100%;padding-right:36px}
+.dictation>textarea{display:block}
+.dictation .mic{position:absolute;right:3px;top:3px;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--muted)}
+.dictation .mic svg{position:static;width:17px;height:17px;color:inherit}
+.dictation .mic:hover,.dictation .mic[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.speechStatus{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;background:var(--surface);color:var(--muted);padding:11px 16px;border:1px solid var(--line);max-width:90vw}
+dialog:has(.documentInbox){width:min(820px,96vw)}
+.documentInbox p,.documentSummary{margin-bottom:16px}
+.documentDrop,.documentItem,.documentSummary{border:1px solid var(--line);padding:14px}
+.documentDrop{border-style:dashed;background:var(--tint);display:grid;gap:12px}
+.documentDrop.dragging{border-color:var(--accent);outline:2px solid var(--accent)}
+.documentDrop input{padding:7px;max-width:100%}
+.documentTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.documentStatus{margin-top:12px}
+.documentTabs [aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.documentPreview{display:grid;gap:10px}
+.documentItem .fields{margin-bottom:0}
+.documentItem b,.documentSummary details{overflow-wrap:anywhere;min-width:0}
+.documentCandidate{margin:16px 0}
+.documentSummary details{margin-top:10px}
+.documentSummary dd{margin-left:0;margin-bottom:8px}

@@ -37,7 +37,7 @@ let tasks=[
 }))
 let dayFilter='plan'
 function orderedTasks(){
-  return tasks.filter(t=>t.scope===firm).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
+  return tasks.filter(t=>t.scope===firm&&(t.finished||!people[t.entry?.person]?.archive)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))
 }
 function toggleTask(id){
   const task=tasks[id]
@@ -108,7 +108,7 @@ function editTask(id=-1,reschedule=false,entryId=-1){
   const selected=task?entries.indexOf(task.entry):entryId
   const popup=document.createElement('dialog')
   document.body.append(popup)
-  const choices=entries.filter(inScope).map(e=>{
+  const choices=entries.filter(e=>inScope(e)&&(!people[e.person].archive||e===originalEntry)).map(e=>{
     const index=entries.indexOf(e)
     return `<option value="${index}" ${index===selected?'selected':''}>${escapeHTML(people[e.person].name+' · '+jobLabel(jobs[e.job]))}</option>`
   }).join('')

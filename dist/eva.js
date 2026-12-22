@@ -29,6 +29,7 @@ function ruleRow(rule){
 }
 function applyRules(entry){
   pending=pending.filter(t=>t.entry!==entry)
+  if(people[entry.person]?.archive)return
   const templates=rules[jobs[entry.job].firm]||[]
   let created=0,scheduled=0
   for(const rule of templates){
