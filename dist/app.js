@@ -35,7 +35,7 @@ function assign(person,job,stage,days=0,seed=false){
   const pipeline=firms[owner].pipeline
   const current=stage===undefined?pipeline[0]:pipeline.find(s=>s.id===stage)
   if(!current)return
-  const entry={person,job,stage:current.id,days,skip:[],files:{},archivedFiles:[],history:[current.name],start:'',end:''}
+  const entry={person,job,stage:current.id,days,skip:[],files:{},archivedFiles:[],history:[current.name],visited:[current.id],start:'',end:''}
   entries.push(entry)
   if(!seed)applyRules(entry)
 }
@@ -132,7 +132,8 @@ function card(e){
   ${more()}<div class="row"><b class="avatar" style="background:${palette[e.person%5]}">${escapeHTML(initials)}</b><div><h3>${escapeHTML(p.name)}</h3><p>${escapeHTML(jobs[e.job].name)}</p></div></div>
   <div class="meta">${icon('pin')}<span>${escapeHTML(p.city||'—')}</span>${icon('job')}<span>Опыт ${p.years} г.</span></div>
   ${list||page?'<p>'+escapeHTML(firms[jobs[e.job].firm].name)+' · '+escapeHTML(firms[firm].pipeline.find(s=>s.id===e.stage).name)+'</p>':'<small class="client">'+escapeHTML(firms[jobs[e.job].firm].name)+'</small>'}
-  <div class="between foot"><span class="source ${p.source==='hh.ru'?'hh':p.source==='Авито'?'avito':''}">${escapeHTML(p.source)}</span><span class="row">${icon('clock')}${e.days?e.days+' дн.':'Сегодня'}</span></div></article>`
+  <div class="between foot"><span class="source ${p.source==='hh.ru'?'hh':p.source==='Авито'?'avito':''}">${escapeHTML(p.source)}</span><span class="row">${icon('clock')}${e.days?e.days+' дн.':'Сегодня'}</span>
+  <button type="button" class="pathLink" onclick="event.stopPropagation();journey(${id})">Путь</button></div></article>`
 }
 function matchesQuery(p,role=''){
   return [p.name,p.role,p.age,p.phone,p.city,role].join(' ').toLowerCase().includes(query.trim().toLowerCase())
@@ -178,6 +179,7 @@ function transition(e,target){
   e.stage=target.id
   e.days=0
   e.history.push(target.name)
+  e.visited.push(target.id)
   applyRules(e)
 }
 
@@ -231,7 +233,8 @@ function editPerson(id=-1,stage,draft={}){
   const initial=job!==''?job:jobs.indexOf(scopeJobs()[0])
   const link=id<0&&firm!==reserve?`<label>Вакансия<select name="job" required>${jobOptions(initial)}</select></label>
     <label>Этап<select name="stage" required>${stageOptions(stage)}</select></label>`:''
-  modal(id<0?'Новый кандидат':'Редактирование',`<p>База · ${escapeHTML(scopeName())}</p><p>Используйте вымышленные данные. При обновлении страницы изменения сбросятся.</p><div class="fields">
+  const importAction=id<0&&!draft.name?btn('Импорт XLSX / CSV','bulkImport()','paper'):''
+  modal(id<0?'Новый кандидат':'Редактирование',`<div class="between"><span>База · ${escapeHTML(scopeName())}</span>${importAction}</div><p>Используйте вымышленные данные. При обновлении страницы изменения сбросятся.</p><div class="fields">
     ${field('name','Имя и фамилия',p.name,'text','required pattern=".*\\S.*"')}
     ${field('role','Должность',p.role,'text','required')}
     ${field('city','Город',p.city)}${field('phone','Телефон',p.phone)}
@@ -259,9 +262,10 @@ function detail(id){
   const pipeline=firms[firm].pipeline
   const e=entries[id],p=people[e.person]
   const linked=entries.filter(a=>inScope(a)&&a.person===e.person)
+  let openPath=false
   const available=scopeJobs().filter(j=>!linked.some(a=>jobs[a.job]===j))
   modal(p.name,`<p>${escapeHTML([p.role,p.city,p.phone,p.age&&p.age+' г.',p.note,p.url].filter(Boolean).join(' · '))}</p>
-  <div class="row actions">${btn('Изменить','editPerson('+e.person+')')}${btn('Создать копию','editPerson(-1,undefined,people['+e.person+'])')}${btn('Удалить','removePerson('+e.person+')','','danger')}</div>
+  <div class="row actions">${btn('Путь кандидата','','','openPath')}${btn('Изменить','editPerson('+e.person+')')}${btn('Создать копию','editPerson(-1,undefined,people['+e.person+'])')}${btn('Удалить','removePerson('+e.person+')','','danger')}</div>
   <div class="fields"><label>Отклик<select onchange="detail(Number(this.value))">${linked.map(a=>`<option value="${entries.indexOf(a)}" ${e===a?'selected':''}>${escapeHTML(jobLabel(jobs[a.job]))}</option>`).join('')}</select></label>
   <label>Текущий этап<select name="current">${stageOptions(e.stage)}</select></label>
   ${field('start','Трудоустройство',e.start,'date')}${field('end','Увольнение',e.end,'date')}</div>
@@ -281,7 +285,13 @@ function detail(id){
     move(id,current)
     if(data.another)assign(e.person,jobs.indexOf(available[data.another]))
     done()
+    if(openPath)journey(id)
   })
+  form.querySelector('.openPath').onclick=()=>{
+    openPath=true
+    form.requestSubmit()
+    openPath=false
+  }
 }
 function removePerson(id){
   if(people[id]?.scope!==firm)return

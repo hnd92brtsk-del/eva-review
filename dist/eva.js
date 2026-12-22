@@ -101,6 +101,7 @@ function openMenu(target,event){
   }else if(entry!==undefined){
     const id=Number(entry),person=entries[id].person
     action('Открыть отклик',()=>detail(id))
+    action('Путь кандидата',()=>journey(id))
     action('Изменить кандидата',()=>editPerson(person))
     action('Добавить задачу',()=>editTask(-1,false,id))
     action('Сменить этап',()=>changeStage(id))

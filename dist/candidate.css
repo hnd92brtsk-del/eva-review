@@ -1,0 +1,53 @@
+dialog:has(.journey),dialog:has(.bulk){width:min(960px,96vw)}
+.pathLink,.openPath{color:var(--accent);background:var(--tint);border:0}
+.pathLink{height:28px;padding:0 10px}
+.list .foot{flex-wrap:wrap}
+.pathIdentity,.pathColumns,.bulk>.between{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.pathIdentity{padding-block:16px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.pathIdentity p{color:var(--muted);margin-top:5px;font-size:14px}
+.pathIdentity select{max-width:100%}
+.pathColumns{align-items:stretch;gap:22px}
+.pathColumns>div{flex:1;min-width:0}
+.pathTrack{display:flex;flex-direction:column;gap:4px}
+.pathTrack>small{padding:10px 12px}
+.stageNode{height:auto;min-height:48px;display:grid;grid-template-columns:28px 1fr auto;gap:12px;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere;position:relative;padding:8px 12px;background:transparent}
+.stageNode .marker{display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.stageNode:not(:last-child)::after,.stageNode:not(:first-of-type)::before{position:absolute;content:"";left:24px;width:2px;height:calc(50% - 11px);background:var(--line)}
+.stageNode::before{top:-2px}
+.stageNode::after{bottom:-2px}
+.stageNode.visited .marker{color:#14856b;background:#daf4eb;border-color:#daf4eb}
+.stageNode.current .marker{background:#2447db;color:white;border-color:#2447db}
+.stageNode.current small,.stageNode.current{color:var(--accent);font-weight:600}
+.stageNode.excluded>span:nth-child(2){text-decoration:line-through;color:var(--muted)}
+.stageNode[aria-pressed=true],.stageNode:hover{background:var(--tint)}
+.pathFocus{border:1px solid var(--line);padding:22px;align-self:start;overflow-wrap:anywhere}
+.pathFocus h2{margin:8px 0 16px}
+.pathFocus label{margin:14px 0}
+.rulePreview,.pathFile,.pathFocus details{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.pathFocus p,.bulk p{line-height:1.55;font-size:14px;margin:6px 0 14px}
+.pathFocus .entryTasks{margin:16px 0 0}
+.pathFocus summary,.bulk summary{cursor:pointer;color:var(--accent);font-size:14px}
+.pathFocus input[type=file],.bulk input[type=file]{padding:6px;height:auto;width:100%}
+.bulk [hidden]{display:none}
+.bulk label{min-width:0}
+.bulk p,.pathFocus p{color:var(--muted)}
+.bulk>.between,.bulk>label,.importStatus,.mapping{margin-bottom:14px}
+.mapFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.importStatus{font-size:14px;font-weight:600}
+.previewTable{overflow:auto;max-height:34vh;border:1px solid var(--line);margin-bottom:16px}
+.previewTable:empty{display:none}
+.previewTable table{border-collapse:collapse;font-size:14px;width:100%;text-align:left}
+.previewTable th{background:var(--surface);position:sticky;top:0;white-space:nowrap;color:var(--muted)}
+.previewTable :is(th,td){padding:11px 9px;border-bottom:1px solid var(--line);min-width:70px;overflow-wrap:anywhere}
+.previewTable .ready{color:var(--accent)}
+dialog:has(.bulk) button:disabled{opacity:.5;cursor:default}
+@media(min-width:901px){
+  .list .card{grid-template-columns:1.5fr 1.3fr 1fr minmax(205px,1fr);padding-right:44px}
+}
+@media(max-width:720px){
+  .pathColumns,.pathIdentity{flex-direction:column;align-items:stretch}
+  .pathFocus{width:100%;padding:14px}
+  .stageNode{min-height:40px;padding-block:5px}
+  .bulk>.between{flex-wrap:wrap}
+  dialog:has(.journey),dialog:has(.bulk){padding:15px}
+}
